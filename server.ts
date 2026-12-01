@@ -134,7 +134,6 @@ async function synthesizeRobotVoice(): Promise<{
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true });

@@ -218,6 +218,27 @@ const SCOPES: ScopeOption[] = [
 
 const TIMELINES: TimelineOption[] = ['Immediate', 'Next 30 Days', '2026 Grad Cohort'];
 
+function isWeb3FormsSuccess(result: unknown): boolean {
+  return (
+    typeof result === 'object' &&
+    result !== null &&
+    'success' in result &&
+    result.success === true
+  );
+}
+
+function getWeb3FormsError(result: unknown): string | null {
+  if (
+    typeof result === 'object' &&
+    result !== null &&
+    'message' in result &&
+    typeof result.message === 'string'
+  ) {
+    return result.message;
+  }
+  return null;
+}
+
 interface ContactSectionProps {
   onOpenResume: () => void;
 }
@@ -253,9 +274,12 @@ export const ContactSection: React.FC<ContactSectionProps> = () => {
   const [brief, setBrief] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [isSending, setIsSending] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSending) return;
+
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
     const trimmedBrief = brief.trim();
@@ -273,8 +297,49 @@ export const ContactSection: React.FC<ContactSectionProps> = () => {
       return;
     }
 
+    const accessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY?.trim();
+    if (!accessKey) {
+      setErrorMsg('Contact form is not configured. Please try again later.');
+      return;
+    }
+
     setErrorMsg(null);
-    setSubmitted(true);
+    setIsSending(true);
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          access_key: accessKey,
+          name: trimmedName,
+          email: trimmedEmail,
+          subject: `Portfolio inquiry: ${scope}`,
+          message: [
+            `Inquiry type: ${scope}`,
+            `Start window: ${timeline}`,
+            '',
+            trimmedBrief,
+          ].join('\n'),
+        }),
+      });
+      const result: unknown = await response.json();
+
+      if (!response.ok || !isWeb3FormsSuccess(result)) {
+        throw new Error(
+          getWeb3FormsError(result) ?? 'Unable to send your message. Please try again.',
+        );
+      }
+
+      setSubmitted(true);
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error && error.message !== 'Failed to fetch'
+          ? error.message
+          : 'Unable to reach the email service. Please try again later.',
+      );
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -330,7 +395,7 @@ export const ContactSection: React.FC<ContactSectionProps> = () => {
                 <Check className="h-5 w-5" style={{ color: theme.accentHex }} />
               </div>
               <h2 className="font-display text-xl font-semibold text-slate-950">
-                Message ready for {name}.
+                Message sent, {name}.
               </h2>
               <p className="text-xs sm:text-sm leading-relaxed text-slate-600 max-w-lg">
                 Thank you for reaching out regarding <strong className="text-slate-900">{scope}</strong>{' '}
@@ -460,11 +525,13 @@ export const ContactSection: React.FC<ContactSectionProps> = () => {
                 <span className="text-xs text-slate-500">Replies within 24 hours</span>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 rounded-lg px-4 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition-transform duration-150 hover:opacity-92 active:scale-[0.98]"
+                  disabled={isSending}
+                  aria-busy={isSending}
+                  className="inline-flex items-center gap-2 rounded-lg px-4 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition-transform duration-150 hover:opacity-92 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
                   style={{ backgroundColor: theme.accentHex }}
                 >
-                  <span>Send Message</span>
-                  <Send className="h-3.5 w-3.5" />
+                  <span>{isSending ? 'Sending...' : 'Send Message'}</span>
+                  {!isSending && <Send className="h-3.5 w-3.5" />}
                 </button>
               </div>
             </form>

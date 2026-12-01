@@ -15,6 +15,11 @@ This contains everything you need to run your app locally.
 
 1. Install dependencies:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
+2. Copy [.env.example](.env.example) to `.env` and set `GEMINI_API_KEY`
+3. Set `VITE_WEB3FORMS_ACCESS_KEY` using the access key from Web3Forms
+4. Run the app:
    `npm run dev`
+
+The contact form submits directly to Web3Forms from the browser. The access key is visible
+in the built frontend, so configure any available domain restrictions in Web3Forms and set
+the variable in your hosting provider before building/deploying.
