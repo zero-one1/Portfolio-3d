@@ -1,0 +1,6 @@
+{
+  "name": "Marek Lind — Spatial Systems & 3D Portfolio",
+  "description": "3D interactive personal portfolio featuring choreographed color-shifted page transitions, procedural WebGL sculptures, kinetic typography, case studies, craft lab, and contact.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
